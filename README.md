@@ -73,13 +73,11 @@ Then:
 
 ### Deploying from Git (Cloudflare Workers Builds)
 
-If Cloudflare builds the site from your repository, its default deploy command (`npx wrangler deploy`) uploads the code but does **not** apply database migrations. A new migration then stays unapplied, and the features that need it fail with "no such table" errors (for example, signing in shows "Back in a moment" once, then works after a refresh). To avoid that, set the deploy command under Workers & Pages, your Worker, Settings, Build, to:
+When Cloudflare builds the site from your repository, its deploy command (`npx wrangler deploy`) uploads the code but does not touch the database. So `npm run build` ends with `scripts/ci-migrate.mjs`, which applies any new migrations on Cloudflare's production build (branch `main`) before the deploy step. Nothing needs changing in the Cloudflare dashboard.
 
-```bash
-npx wrangler d1 migrations apply folio-db --remote && npx wrangler deploy
-```
-
-Already-applied migrations are skipped, so this is safe on every deploy. The dashboard shows a "Database update needed" notice whenever a migration is missing; `npm run db:remote` fixes it by hand.
+- It only runs on Cloudflare (`WORKERS_CI=1`) and only for `main` (set the build variable `PRODUCTION_BRANCH` if yours differs). Preview builds of other branches never migrate, because they share the production database.
+- If migrations cannot be applied, the build stops and the live site stays as it was. If the build log shows a permissions error, give the build's API token D1 Edit permission, or set the build variable `SKIP_MIGRATIONS=1` and run `npm run db:remote` yourself.
+- The dashboard shows a "Database update needed" notice whenever a migration is missing; `npm run db:remote` fixes it by hand.
 
 The page cache and image cache use Cloudflare's Cache API, which only stores things on your own domain. That is another reason to use a custom domain. Check it by loading a public page twice and looking for `X-Cache: HIT` on the second response.
 
