@@ -7,12 +7,14 @@ import '../styles/dashboard.css';  // After Base, so these rules win ties with t
 import ThemeSwitch from '../components/ThemeSwitch.astro';
 import { unreadCount } from '../lib/inbox';
 import { getSettings } from '../lib/settings';
+import { pendingMigrations } from '../lib/migrations';
 interface Props { title: string; }
 const { title } = Astro.props;
 const path = Astro.url.pathname;
 const unread = await unreadCount();
 const site = await getSettings();
 const email = Astro.locals.user?.email ?? '';
+const pending = await pendingMigrations();
 
 // 24px line icons, drawn here so the dashboard needs no icon font.
 const ICONS: Record<string, string> = {
@@ -87,7 +89,16 @@ const active = (href: string) => (href === '/dashboard' ? path === href : path =
         </div>
       </details>
       </header>
-      <main id="dash-main" class="dash-main"><slot /></main>
+      <main id="dash-main" class="dash-main">
+        {pending.length > 0 && (
+          <p class="flash warn" role="status">
+            <strong>Database update needed.</strong> {pending.length === 1 ? 'This change has' : 'These changes have'} not been applied
+            to the database yet: <code>{pending.join(', ')}</code>. Some features will fail until you run{' '}
+            <code>npm run db:remote</code> from the project folder.
+          </p>
+        )}
+        <slot />
+      </main>
     </div>
   </div>
   <script is:inline nonce={Astro.locals.nonce}>

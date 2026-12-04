@@ -59,7 +59,7 @@ npm run db:remote                            # applies migrations 0001 to 0007
 openssl rand -base64 32                      # make a setup token and keep it somewhere safe
 npx wrangler secret put ADMIN_SETUP_TOKEN    # paste it (must be at least 16 characters)
 
-npm run deploy                               # checks routes, builds, deploys
+npm run deploy                               # checks routes, builds, applies new migrations, deploys
 ```
 
 Then:
@@ -70,6 +70,16 @@ Then:
 4. In **Dashboard, Settings**, fill in **Site URL** so canonical links, the sitemap and share previews use your domain.
 5. Open a project page and the resume page and check that pictures load. Check that `/icons/32.png` returns an image once you have chosen a favicon.
 6. Set `RATE_LIMIT_SALT` (`npx wrangler secret put RATE_LIMIT_SALT`, any long random value) **before** you consider deleting the setup token. Without either secret the site stores visitors' network addresses in the rate-limit table in plain form instead of as a keyed hash, which the default privacy notice says it does not do. With the salt set, you can remove the setup token after your account exists (`npx wrangler secret delete ADMIN_SETUP_TOKEN`); registration is closed once an admin exists anyway.
+
+### Deploying from Git (Cloudflare Workers Builds)
+
+If Cloudflare builds the site from your repository, its default deploy command (`npx wrangler deploy`) uploads the code but does **not** apply database migrations. A new migration then stays unapplied, and the features that need it fail with "no such table" errors (for example, signing in shows "Back in a moment" once, then works after a refresh). To avoid that, set the deploy command under Workers & Pages, your Worker, Settings, Build, to:
+
+```bash
+npx wrangler d1 migrations apply folio-db --remote && npx wrangler deploy
+```
+
+Already-applied migrations are skipped, so this is safe on every deploy. The dashboard shows a "Database update needed" notice whenever a migration is missing; `npm run db:remote` fixes it by hand.
 
 The page cache and image cache use Cloudflare's Cache API, which only stores things on your own domain. That is another reason to use a custom domain. Check it by loading a public page twice and looking for `X-Cache: HIT` on the second response.
 

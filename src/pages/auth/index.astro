@@ -68,7 +68,13 @@ if (Astro.request.method === 'POST') {
       if (go) {
         const id = await login(email, password);
         if (id === null) { await recordFailure(key); await recordFailure(acct, ACCOUNT_WINDOW_SECS); Astro.response.status = 401; error = 'Email or password is incorrect.'; challenge = await isLimited(acct, ACCOUNT_MAX_FAILS, ACCOUNT_WINDOW_SECS) && turnstileOn(); }
-        else { await clearFailures(key); await clearFailures(acct); await createSession(id, Astro.cookies); await rememberDevice(id, Astro.cookies); return Astro.redirect('/dashboard'); }
+        else { await clearFailures(key); await clearFailures(acct); await createSession(id, Astro.cookies);
+          // Remembering this browser only helps when sign-in is locked later; failing to do it (for
+          // example, the trusted_devices migration not applied yet) must not turn a good sign-in into an
+          // error page. The dashboard warns about missing migrations.
+          try { await rememberDevice(id, Astro.cookies); }
+          catch (e) { console.error(`[sign-in] could not remember this browser: ${String((e as Error)?.message ?? e).slice(0, 200)}`); }
+          return Astro.redirect('/dashboard'); }
       }
     }
   }

@@ -28,3 +28,5 @@ declare module 'cloudflare:workers' {
 
 // Set per build in astro.config.mjs (vite.define).
 declare const __BUILD_ID__: string;
+/** Migration file names in ./migrations at build time (see astro.config.mjs). */
+declare const __MIGRATIONS__: string[];

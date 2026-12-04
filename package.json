@@ -11,7 +11,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "wrangler dev",
-    "deploy": "node scripts/check-routes.mjs && astro build && wrangler deploy",
+    "deploy": "node scripts/check-routes.mjs && astro build && wrangler d1 migrations apply folio-db --remote && wrangler deploy",
     "db:local": "wrangler d1 migrations apply folio-db --local",
     "db:remote": "wrangler d1 migrations apply folio-db --remote",
     "check": "astro check",
