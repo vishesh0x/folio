@@ -117,7 +117,6 @@ const active = (href: string) => (href === '/dashboard' ? path === href : path =
     document.querySelectorAll('form[data-savebar]').forEach(function (f) {
       var s = f.querySelector('.savebar .state'), dirty = false, sending = false;
       if (!s) return;
-      var idle = s.textContent;
       f.addEventListener('input', function () { if (!dirty) { dirty = true; s.textContent = 'Unsaved changes'; s.classList.add('dirty'); } });
       f.addEventListener('submit', function () { sending = true; });
       window.addEventListener('beforeunload', function (e) { if (dirty && !sending) { e.preventDefault(); e.returnValue = ''; } });

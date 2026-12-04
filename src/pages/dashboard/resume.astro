@@ -8,7 +8,7 @@ import MediaField from '../../components/MediaField.astro';
 import MediaData from '../../components/MediaData.astro';
 import EntryFields from '../../components/EntryFields.astro';
 import { getSettings, saveSettings } from '../../lib/settings';
-import { getResumeOpts, saveResumeOpts, KIND_LABEL, KIND_TITLE, KINDS, type ContactMode } from '../../lib/resume';
+import { getResumeOpts, saveResumeOpts, KIND_LABEL, KINDS, type ContactMode } from '../../lib/resume';
 import * as R from '../../lib/resume-admin';
 import { listAssets } from '../../lib/assets';
 
@@ -100,7 +100,7 @@ for (const sec of sections) {
 }
 const topError = error && !(P && inlineKeys.has(P.form));
 
-const baseValues = (kind: string, d: Record<string, any>): Record<string, string> => {
+const baseValues = (_kind: string, d: Record<string, any>): Record<string, string> => {
   const v: Record<string, string> = {};
   for (const [k, x] of Object.entries(d)) v[k] = Array.isArray(x) ? x.join('\n') : x === true ? 'on' : x === false ? '' : String(x ?? '');
   return v;

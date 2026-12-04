@@ -21,5 +21,10 @@ declare namespace App {
   }
 }
 
+// The Workers bindings, as read with `import { env } from 'cloudflare:workers'` (types in src/cloudflare.d.ts).
+declare module 'cloudflare:workers' {
+  export const env: Cloudflare.Env;
+}
+
 // Set per build in astro.config.mjs (vite.define).
 declare const __BUILD_ID__: string;

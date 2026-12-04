@@ -12,7 +12,6 @@ const deleted = rawDeleted && /^(\d{1,6}|none)$/.test(rawDeleted) ? rawDeleted :
 const filter = Astro.url.searchParams.get('filter') === 'unread' ? 'unread' : 'all';
 const { rows, total, pages, page } = await listMessages(filter, Number(Astro.url.searchParams.get('page')) || 1);
 const q = (p: number) => `/dashboard/inbox?${filter === 'unread' ? 'filter=unread&' : ''}page=${p}`;
-const here = `/dashboard/inbox?${filter === 'unread' ? 'filter=unread&' : ''}page=${page}`;
 const initials = (n: string) => n.trim().split(/\s+/).slice(0, 2).map((x) => x[0] ?? '').join('').toUpperCase() || '?';
 const snippet = (t: string) => (t.length > 110 ? t.slice(0, 110).trimEnd() + '…' : t).replace(/\s+/g, ' ');
 ---

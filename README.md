@@ -116,7 +116,7 @@ Open `/dashboard`. Everything is edited there, and saving refreshes the public p
 
 What the code does:
 
-- One admin account. Passwords are hashed with PBKDF2-SHA-256 (100,000 iterations, the Workers limit). Sessions are random, stored only as a hash, last 14 days, and use a `__Host-` cookie that is HttpOnly, Secure and SameSite=Lax. Signing in also leaves a second cookie of the same kind that recognises your browser (180 days, only a hash is stored); see the sign-in lock below.
+- One admin account. Passwords are hashed with PBKDF2-HMAC-SHA-512 (256-bit salt, 512-bit key, 100,000 iterations, the Workers limit). Hashes from earlier versions (PBKDF2-SHA-256 and older) still work and are upgraded at the next sign-in. Sessions are random, stored only as a hash, last 14 days, and use a `__Host-` cookie that is HttpOnly, Secure and SameSite=Lax. Signing in also leaves a second cookie of the same kind that recognises your browser (180 days, only a hash is stored); see the sign-in lock below.
 - Everything under `/dashboard` and `/api/admin` needs a session. Every POST, PUT, PATCH and DELETE must be provably same-origin.
 - Wrong passwords are limited per network (5 per 15 minutes) and per account (20 per hour). After the account limit, sign-in is locked for everyone **except** a browser you have signed in from before (the password is still required). Anyone else needs a Turnstile check, or has to wait an hour if Turnstile is off.
 - The contact form has a hidden trap field, a timing token, a per-network limit (5 per hour) and optional Turnstile. Messages are stored and shown as plain text.
@@ -124,6 +124,7 @@ What the code does:
 - A strict Content-Security-Policy is sent with every page. Scripts come from the site itself, fixed hashes, or a per-request nonce.
 - Database trouble gives a 503 page and never caches placeholder content.
 - Dependencies are installed from the npm registry with integrity hashes, and Mermaid is pinned to one exact version. `npm run deploy` refuses to build if the project contains a page that is not on the expected list.
+- **Post-quantum:** the site uses no public-key cryptography of its own, so the algorithms quantum computers break (RSA, elliptic curves) are not involved. Hashes and MACs follow CNSA 2.0 sizes: SHA-512 for passwords and form tokens, and 256-bit random session and device tokens. Between visitors and the site, Cloudflare negotiates hybrid X25519 + ML-KEM-768 TLS (FIPS 203) with browsers that support it.
 
 Known limits to be aware of:
 
@@ -175,7 +176,7 @@ npx wrangler d1 execute folio-db --remote --command "INSERT INTO settings (key,v
 Commands run from the project folder. Commands marked remote need `npx wrangler login`.
 
 ```bash
-npm run check          # type and template check (astro check)
+npm run check          # type and template check (astro check); needs no Cloudflare login
 npm run check:routes   # fails if a page exists that is not on the expected list
 npm run test:e2e       # builds, then runs the full Playwright suite (about 20 minutes)
 npm run test:e2e:only  # the suite without rebuilding

@@ -40,5 +40,18 @@
 	// Replace database_id with the id printed by `npx wrangler d1 create folio-db`.
 	"d1_databases": [{ "binding": "DB", "database_name": "folio-db", "database_id": "d261f15a-72ba-41fd-9bad-bc8fd2ba0e05", "migrations_dir": "migrations" }],
 	"r2_buckets": [{ "binding": "ASSETS_BUCKET", "bucket_name": "folio-assets" }],
-	"images": { "binding": "IMAGES" }
+	"images": { "binding": "IMAGES" },
+
+	// Used by `wrangler preview`, which Cloudflare's Git builds run for branches other than main.
+	// Bindings and vars are not inherited from the top level, so they are repeated here.
+	// NOTE: previews share the production database and bucket. To keep branch builds away from real
+	// data, create a separate D1 database and R2 bucket and put their IDs/names here instead.
+	"previews": {
+		"vars": {
+			"TURNSTILE_SITE_KEY": "0x4AAAAAAFNLlH_NrctHUs4o"
+		},
+		"d1_databases": [{ "binding": "DB", "database_name": "folio-db", "database_id": "d261f15a-72ba-41fd-9bad-bc8fd2ba0e05" }],
+		"r2_buckets": [{ "binding": "ASSETS_BUCKET", "bucket_name": "folio-assets" }],
+		"images": { "binding": "IMAGES" }
+	}
 }

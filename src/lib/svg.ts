@@ -63,7 +63,7 @@ export async function sanitizeSvg(input: string): Promise<string | null> {
       },
     });
 
-  let out = (await rewriter.transform(new Response(prepared)).text()).trim();
+  let out = (await rewriter.transform(new Response(prepared) as unknown as Parameters<typeof rewriter.transform>[0]).text()).trim();
   // Final belt-and-braces checks. If anything slipped through, refuse the file.
   if (!/^<svg[\s>]/i.test(out) || !/<\/svg>\s*$/i.test(out)) return null;
   if (/<script|<foreignobject|<iframe|<object|<embed|javascript:|\son[a-z]+\s*=/i.test(out)) return null;

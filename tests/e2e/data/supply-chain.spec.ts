@@ -18,7 +18,7 @@ test('the only packages that run a program when installed are the ones that must
 
 test('what is deployed has few direct dependencies, and tools used only in tests stay out of "dependencies"', () => {
   expect(Object.keys(pkg.dependencies).sort()).toEqual(['@astrojs/cloudflare', '@fontsource-variable/jetbrains-mono', 'astro', 'highlight.js', 'marked', 'mermaid', 'wrangler']);
-  expect(Object.keys(pkg.devDependencies).sort()).toEqual(['@axe-core/playwright', '@playwright/test']);
+  expect(Object.keys(pkg.devDependencies).sort()).toEqual(['@astrojs/check', '@axe-core/playwright', '@cloudflare/workers-types', '@playwright/test', 'typescript']);
 });
 
 test('packages that can change what a visitor sees or runs in the browser are pinned to one exact version', () => {

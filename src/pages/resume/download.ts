@@ -14,7 +14,7 @@ export const GET: APIRoute = async () => {
   const obj = a && a.mime === 'application/pdf' ? await env.ASSETS_BUCKET.get(a.r2_key) : null;
   if (!a || !obj) return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
   const nice = ((o.name || s.name).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'Resume') + '-Resume.pdf';
-  return new Response(obj.body, {
+  return new Response(obj.body as unknown as ReadableStream, {
     headers: {
       'Content-Type': 'application/pdf',
       'Content-Disposition': `attachment; filename="${nice}"`,

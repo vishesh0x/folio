@@ -89,7 +89,7 @@ const safeName = (n: string, ext: string) => {
  */
 export async function saveUpload(file: File, alt: string, decorative: boolean, restore?: { id: string; createdAt?: number }): Promise<{ ok: true; asset: Asset } | { ok: false; error: string }> {
   if (file.size > MAX_PDF) return { ok: false, error: 'That file is too large (limit 10 MB for images, 15 MB for PDFs).' };
-  let bytes = new Uint8Array(await file.arrayBuffer());
+  let bytes: Uint8Array = new Uint8Array(await file.arrayBuffer());
   let mime: string, ext: string, width: number | null, height: number | null;
 
   // What a file IS is decided by its first bytes, in this order: real picture/PDF signatures first, SVG

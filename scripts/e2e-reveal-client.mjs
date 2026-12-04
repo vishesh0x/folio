@@ -143,10 +143,10 @@ console.log(`(testing ${file})\n`);
     <span data-reveal-wrap data-sitekey="K"><button data-reveal="email">e</button><span class="reveal-msg"></span></span>
     <span data-reveal-wrap data-sitekey="K"><button data-reveal="phone">p</button><span class="reveal-msg"></span></span></body>`, { runScripts: 'outside-only', url: 'http://localhost:8787/resume' });
   const w = dom.window, fetches = [], widgets = [];
-  w.fetch = async (u, i) => { const b = JSON.parse(i.body); fetches.push(b); return { ok: true, status: 200, json: async () => ({ value: b.kind === 'email' ? 'hello@example.com' : '+1 555 0100' }) }; };
+  w.fetch = async (_u, i) => { const b = JSON.parse(i.body); fetches.push(b); return { ok: true, status: 200, json: async () => ({ value: b.kind === 'email' ? 'hello@example.com' : '+1 555 0100' }) }; };
   w.eval(CODE);
   w.document.querySelectorAll('[data-reveal]').forEach((b) => b.click()); await tick();
-  w.turnstile = { render: (el, o) => { widgets.push(o); return `w${widgets.length}`; }, remove() {} }; await tick(80);
+  w.turnstile = { render: (_el, o) => { widgets.push(o); return `w${widgets.length}`; }, remove() {} }; await tick(80);
   check('two widgets, one per button', widgets.length, 2);
   widgets[0].callback('tok-a'); widgets[1].callback('tok-b'); await tick();
   check('each button got its own value', w.document.querySelectorAll('a.revealed').length, 2);

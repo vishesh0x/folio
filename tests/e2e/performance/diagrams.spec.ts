@@ -124,7 +124,9 @@ test.describe('public page', () => {
     page.on('response', async (r) => { if (/\/_astro\/.*\.js/.test(r.url())) sizes[r.url().split('/').pop()!] = (await r.body().catch(() => Buffer.alloc(0))).length; });
     await openPage(page, PAGE); await drawAll(page, 3);
     expect(Object.keys(sizes).filter((f) => /^elk-/.test(f)), 'ELK requested').toEqual([]);
-    expect(Math.max(...Object.values(sizes)) / 1024, 'no single script file is larger than 400 KB').toBeLessThan(400);
+    // Mermaid's own core is about 650 KB before compression, so the cap sits between that and ELK
+    // (about 1.4 MB): it fails if ELK is ever bundled into another file instead of its own.
+    expect(Math.max(...Object.values(sizes)) / 1024, 'no single script file is as large as ELK').toBeLessThan(1000);
     expect(Object.keys(sizes).some((f) => /^dagre-/.test(f)), 'the dagre layout engine is used').toBe(true);
   });
 });

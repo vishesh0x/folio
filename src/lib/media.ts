@@ -70,7 +70,7 @@ export async function originalResponse(a: Asset, request: Request): Promise<Resp
   if (!obj) return new Response('Not found', { status: 404 });
   const h = safeHeaders(a, a.mime);
   h.set('ETag', etag);
-  return new Response(obj.body, { headers: h });
+  return new Response(obj.body as unknown as ReadableStream, { headers: h });
 }
 
 /** Serves a resized copy, creating and storing it on first use. */
@@ -84,7 +84,7 @@ export async function resizedResponse(a: Asset, opts: { width: number; height?: 
     const out = await env.IMAGES.input(obj.body).transform(t).output({ format: FORMATS[opts.fmt], quality: 82 });
     const res = out.response();
     const h = safeHeaders(a, FORMATS[opts.fmt]);
-    return new Response(res.body, { headers: h });
+    return new Response(res.body as unknown as ReadableStream | null, { headers: h });
   } catch (e) {
     console.error('image transform failed, serving original', e);
     return null;
@@ -185,7 +185,7 @@ export const variantKey = (id: string, v: { w: number; f: Fmt }) => `variants/${
 export async function variantResponse(a: Asset, v: { w: number; f: Fmt }): Promise<Response | null> {
   const key = variantKey(a.id, v);
   const kept = await env.ASSETS_BUCKET.get(key);
-  if (kept) return new Response(kept.body, { headers: safeHeaders(a, FORMATS[v.f]) });
+  if (kept) return new Response(kept.body as unknown as ReadableStream, { headers: safeHeaders(a, FORMATS[v.f]) });
   const res = await resizedResponse(a, { width: v.w, fit: 'scale-down', fmt: v.f });
   if (!res) return null;
   const bytes = await res.arrayBuffer();

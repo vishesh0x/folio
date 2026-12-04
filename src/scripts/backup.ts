@@ -6,11 +6,13 @@
 const TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 const crc32 = (b: Uint8Array) => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = TABLE[(c ^ b[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
 const enc = new TextEncoder(), dec = new TextDecoder();
+/** Bytes backed by a plain ArrayBuffer, which Blob and Web Crypto accept (TypeScript 5.7+ tells the two apart). */
+type Bytes = Uint8Array<ArrayBuffer>;
 const MAX_TOTAL = 900 * 1024 * 1024;  // A browser holds the whole zip in memory; refuse to build or open anything bigger
 
-export function makeZip(entries: { name: string; data: Uint8Array }[]): Blob {
+export function makeZip(entries: { name: string; data: Bytes }[]): Blob {
   const d = new Date(), time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
-  const parts: BlobPart[] = [], central: Uint8Array[] = []; let offset = 0;
+  const parts: BlobPart[] = [], central: Bytes[] = []; let offset = 0;
   for (const e of entries) {
     const name = enc.encode(e.name), crc = crc32(e.data);
     const h = new DataView(new ArrayBuffer(30)); h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true); h.setUint16(10, time, true); h.setUint16(12, date, true);
@@ -25,14 +27,14 @@ export function makeZip(entries: { name: string; data: Uint8Array }[]): Blob {
   return new Blob([...parts, ...central, end.buffer], { type: 'application/zip' });
 }
 
-export async function readZip(buf: ArrayBuffer): Promise<Map<string, Uint8Array>> {
+export async function readZip(buf: ArrayBuffer): Promise<Map<string, Bytes>> {
   const v = new DataView(buf), u8 = new Uint8Array(buf); let eocd = -1;
   for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 65557); i--) if (v.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
   if (eocd < 0) throw new Error('That is not a zip file.');
   const count = v.getUint16(eocd + 10, true); let p = v.getUint32(eocd + 16, true);
   if (count === 0xffff || p === 0xffffffff) throw new Error('This zip uses the "zip64" format, which is not supported. Make a new backup with this page.');
   if (count > 6000) throw new Error('That zip has too many files to be a backup.');
-  const out = new Map<string, Uint8Array>(); let total = 0;
+  const out = new Map<string, Bytes>(); let total = 0;
   for (let n = 0; n < count; n++) {
     if (v.getUint32(p, true) !== 0x02014b50) throw new Error('The zip file is damaged.');
     const flags = v.getUint16(p + 8, true), method = v.getUint16(p + 10, true), crc = v.getUint32(p + 16, true), csize = v.getUint32(p + 20, true), usize = v.getUint32(p + 24, true);
@@ -44,7 +46,7 @@ export async function readZip(buf: ArrayBuffer): Promise<Map<string, Uint8Array>
     total += usize; if (total > MAX_TOTAL) throw new Error('That zip is too big to open in a browser.');
     if (v.getUint32(lo, true) !== 0x04034b50) throw new Error('The zip file is damaged.');
     const start = lo + 30 + v.getUint16(lo + 26, true) + v.getUint16(lo + 28, true), raw = u8.subarray(start, start + csize);
-    let data: Uint8Array;
+    let data: Bytes;
     if (method === 0) data = raw;
     else if (method === 8) data = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
     else throw new Error(`The zip uses an unsupported compression (${method}).`);
@@ -54,7 +56,7 @@ export async function readZip(buf: ArrayBuffer): Promise<Map<string, Uint8Array>
   return out;
 }
 
-const sha256 = async (b: Uint8Array) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map((x) => x.toString(16).padStart(2, '0')).join('');
+const sha256 = async (b: Bytes) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map((x) => x.toString(16).padStart(2, '0')).join('');
 
 // ── Talking to the server ──
 async function api(method: 'GET' | 'POST', url: string, body?: unknown) {
@@ -73,7 +75,7 @@ const json = (v: unknown) => enc.encode(JSON.stringify(v, null, 1));
 
 // ── Export ──
 async function exportAll(withMessages: boolean, status: HTMLElement) {
-  const files: { name: string; data: Uint8Array }[] = [];
+  const files: { name: string; data: Bytes }[] = [];
   say(status, 'Reading your content…');
   const [site, resume, now, counts] = await Promise.all(['site', 'resume', 'now', 'summary'].map((p) => api('GET', `/api/admin/backup?part=${p}`)));
   const projects = await pages('projects'), assets = await pages('assets'), messages = withMessages ? await pages('messages') : null;
@@ -101,7 +103,7 @@ async function exportAll(withMessages: boolean, status: HTMLElement) {
 }
 
 // ── Import ──
-type Parsed = { manifest: any; site?: any; projects?: any[]; resume?: any[]; now?: any[]; assets?: any[]; messages?: any[]; zip: Map<string, Uint8Array> };
+type Parsed = { manifest: any; site?: any; projects?: any[]; resume?: any[]; now?: any[]; assets?: any[]; messages?: any[]; zip: Map<string, Bytes> };
 async function parseBackup(buf: ArrayBuffer): Promise<Parsed> {
   const zip = await readZip(buf), m = zip.get('manifest.json');
   if (!m) throw new Error('This zip is not a backup made by this page (it has no manifest.json).');
